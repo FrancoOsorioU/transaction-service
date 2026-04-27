@@ -1,0 +1,381 @@
+openapi: 3.0.3
+info:
+  title: Transaction Service API
+  description: Microservicio de gestión de transacciones bancarias
+  version: 1.0.0
+
+servers:
+  - url: /api
+
+tags:
+  - name: Transactions
+    description: Operaciones de depósito, retiro y consulta de movimientos
+
+paths:
+
+  /transactions:
+    get:
+      tags: [Transactions]
+      summary: Obtener todas las transacciones
+      operationId: findAllTransactions
+      responses:
+        '200':
+          description: Lista de transacciones obtenida exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Transactions]
+      summary: Registrar una nueva transacción
+      operationId: createTransaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionRequest'
+      responses:
+        '201':
+          description: Transacción registrada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Datos inválidos o regla de negocio violada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/{id}:
+    get:
+      tags: [Transactions]
+      summary: Obtener transacción por ID
+      operationId: findTransactionById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Transacción encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+        '404':
+          description: Transacción no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/account/{accountId}:
+    get:
+      tags: [Transactions]
+      summary: Obtener todos los movimientos de una cuenta bancaria
+      operationId: findTransactionsByAccountId
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Movimientos obtenidos exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+        '404':
+          description: Cuenta no encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/credit/{creditId}:
+    get:
+      tags: [Transactions]
+      summary: Obtener todos los movimientos de un crédito o tarjeta
+      operationId: findTransactionsByCreditId
+      parameters:
+        - name: creditId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Movimientos obtenidos exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+        '404':
+          description: Crédito no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/customer/{customerId}:
+    get:
+      tags: [Transactions]
+      summary: Obtener todos los movimientos de un cliente
+      operationId: findTransactionsByCustomerId
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Movimientos del cliente obtenidos exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+
+  /transactions/last-movements:
+    get:
+      tags: [ Transactions ]
+      summary: Obtener los últimos movimientos de un producto
+      operationId: findLastTransactions
+      parameters:
+        - name: customerId
+          in: query
+          required: true
+          schema:
+            type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d1"
+        - name: productType
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [ ACCOUNT, CREDIT, CREDIT_CARD, YANKI ]
+          example: "CREDIT_CARD"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+          example: 10
+      responses:
+        '200':
+          description: Últimos movimientos obtenidos exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Parámetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Producto o cliente no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /transactions/report:
+    get:
+      tags: [Transactions]
+      summary: Reporte de movimientos por producto en intervalo de tiempo
+      operationId: getTransactionReport
+      parameters:
+        - name: customerId
+          in: query
+          required: true
+          schema:
+            type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d1"
+        - name: productType
+          in: query
+          required: true
+          schema:
+            enum: [ACCOUNT, CREDIT, CREDIT_CARD, YANKI, DEBIT_CARD]
+            type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d2"
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          example: "2026-04-01T00:00:00Z"
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          example: "2026-04-30T23:59:59Z"
+      responses:
+        '200':
+          description: Reporte obtenido exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+        '400':
+          description: Parámetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+
+    TransactionRequest:
+      type: object
+      required:
+        - customerId
+        - productId
+        - productType
+        - transactionType
+        - amount
+      properties:
+        customerId:
+          type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d1"
+        productId:
+          type: string
+          description: ID de la cuenta bancaria o crédito; para DEBIT_CARD_PAYMENT representa la cuenta asociada a la tarjeta de débito
+          example: "64f1a2b3c4d5e6f7a8b9c0d2"
+        productType:
+          type: string
+          enum: [ACCOUNT, CREDIT, CREDIT_CARD, YANKI, DEBIT_CARD]
+          example: "ACCOUNT"
+        transactionType:
+          type: string
+          enum: [DEPOSIT, WITHDRAWAL, PAYMENT, CONSUMPTION, THIRD_PARTY_PAYMENT, TRANSFER_OUT,TRANSFER_IN,DEBIT_CARD_PAYMENT,PAYMENT_YANKI]
+          example: "DEPOSIT"
+          description: Tipo de transacción. DEBIT_CARD_PAYMENT representa un pago realizado con una tarjeta de débito asociada a una cuenta bancaria
+        accountNumber:
+          type: string
+          description: Número de cuenta origen (requerido para TRANSFER)
+          example: "ACC-0001234567"
+        targetAccountNumber:
+          type: string
+          description: Número de cuenta destino (requerido para TRANSFER)
+          example: "ACC-0009876543"
+        targetProductId:
+          type: string
+          description: ID del crédito de tercero a pagar (solo para THIRD_PARTY_PAYMENT)
+          example: "64f1a2b3c4d5e6f7a8b9c0d9"
+        amount:
+          type: number
+          format: double
+          example: 500.00
+        description:
+          type: string
+          example: "Transferencia a cuenta destino"
+        correlativoId:
+          type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d1"
+
+    TransactionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d3"
+        customerId:
+          type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d1"
+        productId:
+          type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d2"
+        productType:
+          type: string
+          enum: [ACCOUNT, CREDIT, CREDIT_CARD, DEBIT_CARD, YANKI]
+          example: "ACCOUNT"
+        transactionType:
+          type: string
+          enum: [DEPOSIT, WITHDRAWAL, PAYMENT, CONSUMPTION, THIRD_PARTY_PAYMENT, TRANSFER_OUT, TRANSFER_IN,DEBIT_CARD_PAYMENT,PAYMENT_YANKI,DEBIT_CARD_PAYMENT]
+          example: "DEPOSIT"
+        accountNumber:
+          type: string
+          description: Número de cuenta origen
+          example: "ACC-0001234567"
+        targetAccountNumber:
+          type: string
+          description: Número de cuenta destino (solo para TRANSFER_OUT)
+          example: "ACC-0009876543"
+        amount:
+          type: number
+          format: double
+          example: 500.00
+        commission:
+          type: number
+          format: double
+          example: 2.50
+        description:
+          type: string
+          example: "Transferencia enviada"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-04-15T12:00:00Z"
+        correlativoId:
+          type: string
+          example: "64f1a2b3c4d5e6f7a8b9c0d1"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: "Not Found"
+        message:
+          type: string
+          example: "Transaction not found with id: 123"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-04-16T10:00:00Z"
+        path:
+          type: string
+          example: "/api/transactions/123"
